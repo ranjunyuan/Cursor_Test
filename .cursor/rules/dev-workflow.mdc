@@ -1,0 +1,101 @@
+---
+description: 用日常口语管理开发流程——自动更新 Linear 任务、推荐分支、推进 Git 工作流
+alwaysApply: true
+---
+
+# 口语化开发流程管理
+
+当用户用日常口语描述开发意图时，按本规则自动执行工作流，无需用户说专业术语。
+
+---
+
+## 项目配置（修改这里即可）
+
+```yaml
+project:
+  name: "智能数据分析助理"       # 项目名称
+  team: "DAT"                   # Linear 团队 key（Issue 前缀，如 DAT-6）
+  repo: "https://github.com/ranjunyuan/Cursor_Test"  # GitHub 仓库地址
+```
+
+> 可选扩展（一般不用改）：默认分支 `main`；Linear 项目名默认与 `name` 相同。
+
+---
+
+## 口语 → 动作映射
+
+识别用户意图，匹配下表（支持模糊表达，不必完全一致）：
+
+| 用户可能说 | 你要做的事 |
+|-----------|-----------|
+| 开始做 X / 开工 X / 搞一下 X / 做 X 功能 | **开工流程** |
+| X 做完了 / X 搞定 / 可以合了 | **完成流程** |
+| 新建任务 X / 加个 todo X / 记一下 X | 在 Linear 项目下新建 Issue，状态 Backlog |
+| 今天做什么 / 当前进度 / 任务列表 | 列出 In Progress + 最近 Backlog |
+| 切分支 / 建分支 | 按命名规范推荐分支，询问是否创建 |
+| 提 PR / 发 PR / 合并 | 用 `gh` 创建 PR，关联 Linear Issue |
+
+### 开工流程（例：「开始做登录系统功能」）
+
+1. **找或建 Linear Issue**
+   - 优先 Linear MCP；不可用时读 `~/.cursor/mcp.json` 的 API Key 调 GraphQL
+   - 搜索标题含关键词的 Issue；找不到则在 `project.name` 对应项目下创建
+   - team 使用 `project.team`
+2. **更新状态** → `In Progress`
+3. **推荐分支名**（展示给用户，询问是否创建）：
+   ```
+   feat/{ISSUE-ID}-{slug}
+   ```
+   例：`feat/DAT-6-login-system`（slug：英文小写、连字符）
+4. **`project.repo` 已填且用户同意** → `git checkout -b feat/{ISSUE-ID}-{slug}`
+5. **回复摘要**（固定格式）：
+
+   ```
+   ✅ 已开工：{标题} ({ISSUE-ID})
+   📋 Linear：{issue url}
+   🌿 推荐分支：feat/{ISSUE-ID}-{slug}
+   ```
+
+### 完成流程
+
+1. Issue 状态 → `Done`
+2. 检查未提交改动，提示 commit
+3. `project.repo` 已填 → `gh pr create`，标题：`{ISSUE-ID} {标题}`
+4. 回复 PR 链接
+
+---
+
+## 分支命名规范
+
+| 类型 | 前缀 | 示例 |
+|------|------|------|
+| 新功能 | `feat/` | `feat/DAT-6-login-system` |
+| 修 bug | `fix/` | `fix/DAT-7-sql-error` |
+| 杂项 | `chore/` | `chore/DAT-8-deps` |
+| 文档 | `docs/` | `docs/DAT-9-readme` |
+
+格式：`{前缀}{ISSUE-ID}-{英文slug}`
+
+---
+
+## 执行要求
+
+- 用户说口语即可，不要求专业术语
+- 每次操作后给简短摘要（含 Linear 链接、分支名）
+- 不确定对应哪个 Issue 时，列出候选让用户选
+- `project.repo` 为空时：只做 Linear + 推荐分支，不自动建分支/PR
+- 不要自动 push 或 force push，除非用户明确要求
+
+---
+
+## 示例
+
+**用户：** 开始做登录系统功能
+
+**Agent 回复：**
+```
+✅ 已开工：登录系统 (DAT-6)
+📋 Linear：https://linear.app/smart-data/issue/DAT-6/...
+🌿 推荐分支：feat/DAT-6-login-system
+要帮你创建这个分支吗？
+```
